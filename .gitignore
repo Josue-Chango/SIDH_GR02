@@ -1,1 +1,16 @@
-/JAVA/Cargo_crud/CARGO/01 APLICATIVO/CRUD_conMVC_JAVA_GR02/target/
+# Archivos comprimidos
+*.rar
+*.7z
+
+# Archivos temporales de Office (~$...)
+~$*
+
+# Binarios de compilación .NET
+bin/
+obj/
+packages/
+.vs/
+
+# Compilados Java
+target/
+dist/
