@@ -14,3 +14,6 @@ packages/
 # Compilados Java
 target/
 dist/
+
+# Regla previa del repo
+/JAVA/Cargo_crud/CARGO/01 APLICATIVO/CRUD_conMVC_JAVA_GR02/target/
