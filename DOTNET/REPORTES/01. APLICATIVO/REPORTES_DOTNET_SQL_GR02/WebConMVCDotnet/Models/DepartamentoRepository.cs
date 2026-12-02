@@ -76,6 +76,16 @@ namespace WebConMVCDotnet.Models
             }
         }
 
+        /// <summary>
+        /// Genera el código del departamento a partir de la descripción:
+        /// las 3 primeras letras y, si ya existen, la siguiente letra del
+        /// nombre hasta encontrar un código libre.
+        /// </summary>
+        public string GenerarCodigo(string descripcion)
+        {
+            return GeneradorCodigos.DesdeNombre(descripcion, 3, Existe);
+        }
+
         public bool Insertar(Departamento departamento)
         {
             using (SqlConnection conexion = ConexionBD.Obtener())

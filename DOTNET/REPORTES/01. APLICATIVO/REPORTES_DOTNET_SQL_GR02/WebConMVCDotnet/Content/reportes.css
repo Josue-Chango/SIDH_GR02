@@ -122,6 +122,12 @@
     align-items: flex-start;
 }
 
+/* Columna de datos: ocupa el ancho restante sin desbordar el marco. */
+.rp-ficha > div {
+    flex: 1;
+    min-width: 0;
+}
+
 .rp-ficha-foto {
     flex: 0 0 130px;
     width: 130px;
@@ -140,7 +146,13 @@
     font-weight: bold;
 }
 
-.rp-ficha dt {
+/* Lista de datos generales (código, fecha, sexo...): una pareja por línea. */
+.rp-ficha-datos {
+    margin: 0;
+    overflow: hidden;
+}
+
+.rp-ficha-datos dt {
     float: left;
     clear: left;
     color: #6E5A51;
@@ -148,7 +160,7 @@
     font-size: 12px;
 }
 
-.rp-ficha dd {
+.rp-ficha-datos dd {
     margin: 0 0 6px 0;
     font-weight: bold;
 }

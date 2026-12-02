@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Web.Mvc;
 using WebConMVCDotnet.App_Start;
@@ -27,9 +28,22 @@ namespace WebConMVCDotnet.Controllers
     public class ReporteController : Controller
     {
         private readonly ReportesRepository reportesRepository = new ReportesRepository();
+        private readonly EmpleadoRepository empleadoRepository = new EmpleadoRepository();
 
         public ActionResult Index()
         {
+            // Lista de empleados para el combobox de las fichas individuales:
+            // el empleado se selecciona, nunca se digita su código.
+            try
+            {
+                ViewBag.Empleados = empleadoRepository.Listar();
+            }
+            catch (Exception)
+            {
+                ViewBag.Empleados = new List<Empleado>();
+                ViewBag.Error = "No se pudo cargar la lista de empleados. Revise que SQL Server esté activo "
+                    + "y la cadena de conexión en Web.config.";
+            }
             return View();
         }
 

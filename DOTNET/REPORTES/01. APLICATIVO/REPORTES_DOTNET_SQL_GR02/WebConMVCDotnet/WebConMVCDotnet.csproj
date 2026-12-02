@@ -114,6 +114,7 @@
     </Compile>
     <Compile Include="Models\ConexionBD.cs" />
     <Compile Include="Models\DatosEncuesta.cs" />
+    <Compile Include="Models\GeneradorCodigos.cs" />
     <Compile Include="Models\Departamento.cs" />
     <Compile Include="Models\DepartamentoRepository.cs" />
     <Compile Include="Models\Cargo.cs" />

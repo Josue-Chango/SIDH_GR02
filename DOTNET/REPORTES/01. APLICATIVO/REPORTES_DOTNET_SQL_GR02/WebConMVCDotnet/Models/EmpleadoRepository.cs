@@ -98,6 +98,38 @@ namespace WebConMVCDotnet.Models
             }
         }
 
+        /// <summary>
+        /// Calcula el siguiente código de persona disponible para una ficha
+        /// nueva: el primer código con formato "P" + 9 dígitos (por ejemplo,
+        /// P000000004) que todavía no exista en PEPER_PERSO. Así el usuario
+        /// nunca digita el código y no se asignan códigos repetidos.
+        /// </summary>
+        public string SiguienteCodigo()
+        {
+            var usados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (SqlConnection conexion = ConexionBD.Obtener())
+            using (var comando = new SqlCommand(
+                "SELECT PEPER_CODIGO FROM PEPER_PERSO WHERE PEPER_CODIGO LIKE 'P%'", conexion))
+            using (SqlDataReader lector = comando.ExecuteReader())
+            {
+                while (lector.Read())
+                {
+                    usados.Add(Convert.ToString(lector[0]).Trim());
+                }
+            }
+
+            for (int numero = 1; numero <= 999999999; numero++)
+            {
+                string candidato = "P" + numero.ToString(
+                    "D9", System.Globalization.CultureInfo.InvariantCulture);
+                if (!usados.Contains(candidato))
+                {
+                    return candidato;
+                }
+            }
+            return ""; // Tabla llena: la validación del controlador lo reporta.
+        }
+
         public bool Existe(string codigo)
         {
             using (SqlConnection conexion = ConexionBD.Obtener())

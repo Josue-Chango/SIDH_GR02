@@ -82,67 +82,74 @@ namespace WebConMVCDotnet.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Guardar(string txtCodigo, string txtDescripcion, string codigoOriginal)
         {
-            string codigo = Normalizar(txtCodigo);
+            // Política del módulo: el código nunca se digita. En creación se
+            // genera desde la descripción (3 primeras letras; si existe, la
+            // siguiente letra del nombre) y en edición se conserva el original.
             string descri = Normalizar(txtDescripcion);
             string original = Normalizar(codigoOriginal);
+            bool esEdicion = original.Length > 0;
+
             try
             {
-                if (codigo.Length == 0)
-                {
-                    return DevolverFormulario(Form(codigo, descri), original, "Ingrese el código del departamento.");
-                }
-                if (codigo.Length != 3)
-                {
-                    return DevolverFormulario(Form(codigo, descri), original,
-                        "El código debe tener exactamente 3 caracteres (la columna PEDEP_CODIGO es CHAR(3)).");
-                }
                 if (descri.Length == 0)
                 {
-                    return DevolverFormulario(Form(codigo, descri), original, "Descripción del departamento inválida.");
+                    return DevolverFormulario(Form(string.Empty, descri), original,
+                        "Ingrese la descripción del departamento: el código se genera a partir de ella.");
                 }
                 if (descri.Length > 50)
                 {
-                    return DevolverFormulario(Form(codigo, descri), original, "Descripción del departamento máxima 50 caracteres.");
+                    return DevolverFormulario(Form(string.Empty, descri), original,
+                        "Descripción del departamento máxima 50 caracteres.");
                 }
 
-                bool esEdicion = original.Length > 0;
+                string codigo = esEdicion ? original : string.Empty;
+                if (!esEdicion)
+                {
+                    try
+                    {
+                        codigo = departamentoRepository.GenerarCodigo(descri);
+                    }
+                    catch (Exception)
+                    {
+                        return DevolverFormulario(Form(string.Empty, descri), original,
+                            "No se pudo conectar con la base de datos. "
+                            + "Verifique que SQL Server esté activo y la cadena de conexión en Web.config.");
+                    }
+                    if (codigo.Length == 0)
+                    {
+                        return DevolverFormulario(Form(string.Empty, descri), original,
+                            "No se pudo generar un código de 3 letras para esa descripción: "
+                            + "ya existen todas las combinaciones posibles.");
+                    }
+                }
 
                 try
                 {
                     if (!esEdicion)
                     {
-                        if (departamentoRepository.Existe(codigo))
-                        {
-                            return DevolverFormulario(Form(codigo, descri), original,
-                                "Ya existe un departamento con el código " + codigo + ".");
-                        }
                         departamentoRepository.Insertar(Form(codigo, descri));
-                        TempData[FlashExito] = "Departamento " + codigo + " creado correctamente.";
+                        TempData[FlashExito] = "Departamento " + codigo + " creado correctamente. "
+                            + "El código se generó automáticamente a partir de la descripción.";
                     }
                     else
                     {
-                        if (!string.Equals(codigo, original, StringComparison.OrdinalIgnoreCase)
-                            && departamentoRepository.Existe(codigo))
-                        {
-                            return DevolverFormulario(Form(codigo, descri), original,
-                                "Ya existe un departamento con el código " + codigo + ".");
-                        }
-                        bool actualizado = departamentoRepository.Actualizar(original, Form(codigo, descri));
+                        bool actualizado = departamentoRepository.Actualizar(original, Form(original, descri));
                         if (!actualizado)
                         {
-                            return DevolverFormulario(Form(codigo, descri), original,
+                            return DevolverFormulario(Form(original, descri), original,
                                 "No se encontró el departamento con código " + original + ".");
                         }
-                        TempData[FlashExito] = "Departamento " + codigo + " actualizado correctamente.";
+                        TempData[FlashExito] = "Departamento " + original + " actualizado correctamente.";
                     }
                 }
                 catch (SqlException ex)
                 {
-                    return DevolverFormulario(Form(codigo, descri), original, MensajeBaseDatos(ex));
+                    return DevolverFormulario(Form(esEdicion ? original : string.Empty, descri), original,
+                        MensajeBaseDatos(ex));
                 }
                 catch (Exception)
                 {
-                    return DevolverFormulario(Form(codigo, descri), original,
+                    return DevolverFormulario(Form(esEdicion ? original : string.Empty, descri), original,
                         "No se pudo conectar con la base de datos. "
                         + "Verifique que SQL Server esté activo y la cadena de conexión en Web.config.");
                 }
@@ -151,9 +158,34 @@ namespace WebConMVCDotnet.Controllers
             }
             catch (Exception)
             {
-                return DevolverFormulario(Form(codigo, descri), original,
+                return DevolverFormulario(Form(esEdicion ? original : string.Empty, descri), original,
                     "No se pudo procesar la operación.");
             }
+        }
+
+        /// <summary>
+        /// Vista previa (JSON) del código que se asignará, usada por el campo
+        /// de solo lectura del formulario mientras se escribe la descripción.
+        /// El código definitivo lo vuelve a calcular Guardar en el servidor.
+        /// </summary>
+        [HttpGet]
+        public JsonResult CodigoSugerido(string descripcion)
+        {
+            string descri = Normalizar(descripcion);
+            string codigo;
+            try
+            {
+                codigo = descri.Length == 0
+                    ? string.Empty
+                    : departamentoRepository.GenerarCodigo(descri);
+            }
+            catch (Exception)
+            {
+                // Sin conexión: vista previa con las primeras letras sin
+                // verificar duplicados; el código real lo asigna Guardar.
+                codigo = GeneradorCodigos.DesdeNombre(descri, 3, candidato => false);
+            }
+            return Json(new { codigo = codigo }, JsonRequestBehavior.AllowGet);
         }
 
         [HttpPost]

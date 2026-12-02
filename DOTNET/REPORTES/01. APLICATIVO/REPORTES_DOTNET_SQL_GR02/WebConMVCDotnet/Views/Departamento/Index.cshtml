@@ -50,11 +50,13 @@
 
                 <div class="campo campo-codigo">
                     <label for="txtCodigo">Código</label>
-                    <input type="text" id="txtCodigo" name="txtCodigo"
-                           maxlength="3" minlength="3" required
-                           value="@codigoFormulario"
-                           placeholder="Ej.: VEN" />
-                    <small class="ayuda-campo">3 caracteres (PEDEP_CODIGO es CHAR(3)).</small>
+                    <input type="text" id="txtCodigo" name="txtCodigo" maxlength="3" readonly="readonly"
+                           value="@codigoFormulario" placeholder="Se genera del nombre" />
+                    <small class="ayuda-campo">
+                        @(modoEdicion
+                            ? "El código no se puede modificar."
+                            : "Se genera automáticamente: las 3 primeras letras de la descripción; si ya existe, usa la siguiente letra del nombre.")
+                    </small>
                 </div>
 
                 <div class="campo">
@@ -125,5 +127,38 @@
 
         <p class="volver-inicio"><a href="@Url.Action("Index", "Bienvenida")">&larr; Volver al inicio</a></p>
     </main>
+
+    @if (!modoEdicion)
+    {
+        <!-- Vista previa del código automático: se consulta al servidor
+             mientras se escribe la descripción; el campo es de solo lectura. -->
+        <script>
+            (function () {
+                var descripcion = document.getElementById('txtDescripcion');
+                var codigo = document.getElementById('txtCodigo');
+                var url = '@Url.Action("CodigoSugerido", "Departamento")';
+                var temporizador = null;
+
+                function previsualizar() {
+                    var texto = descripcion.value.trim();
+                    window.clearTimeout(temporizador);
+                    if (!texto) { codigo.value = ''; return; }
+                    temporizador = window.setTimeout(function () {
+                        fetch(url + '?descripcion=' + encodeURIComponent(texto))
+                            .then(function (respuesta) { return respuesta.json(); })
+                            .then(function (datos) { codigo.value = datos.codigo || ''; })
+                            .catch(function () {
+                                // Sin conexión: vista previa simple con las
+                                // primeras letras; el código real lo asigna el servidor.
+                                var letras = texto.toUpperCase().replace(/[^A-ZÑÁÉÍÓÚÜ]/g, '');
+                                codigo.value = (letras + 'XXX').substring(0, 3);
+                            });
+                    }, 250);
+                }
+
+                descripcion.addEventListener('input', previsualizar);
+            })();
+        </script>
+    }
 </body>
 </html>

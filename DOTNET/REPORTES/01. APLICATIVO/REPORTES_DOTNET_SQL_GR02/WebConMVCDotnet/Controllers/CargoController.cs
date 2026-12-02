@@ -96,42 +96,51 @@ namespace WebConMVCDotnet.Controllers
             string filtro = Normalizar(filtroDepartamento);
             bool esEdicion = "editar".Equals(Normalizar(modo), StringComparison.OrdinalIgnoreCase);
 
-            // En edición, la clave viaja bloqueada; en creación viene del combobox/campo.
+            // En edición, la clave viaja bloqueada; en creación el código no se
+            // digita: se genera a partir de la descripción (3 primeras letras;
+            // si existe en el departamento, la siguiente letra del nombre).
             string departamento = esEdicion ? Normalizar(originalDepartamento) : Normalizar(txtDepartamento);
-            string codigo = esEdicion ? Normalizar(originalCodigo) : Normalizar(txtCodigo);
             string descri = Normalizar(txtDescripcion);
-            var formulario = new Cargo(departamento, codigo, descri);
             ViewBag.FiltroDepartamento = filtro;
 
             try
             {
-                if (departamento.Length != 3 || codigo.Length != 3)
+                if (departamento.Length != 3)
                 {
-                    return DevolverFormulario(formulario, filtro, esEdicion,
-                        "El departamento y el código del cargo deben tener exactamente 3 caracteres.");
+                    return DevolverFormulario(new Cargo(departamento, string.Empty, descri), filtro, esEdicion,
+                        "Seleccione un departamento válido.");
                 }
                 if (descri.Length == 0 || descri.Length > 50)
                 {
-                    return DevolverFormulario(formulario, filtro, esEdicion,
-                        "Ingrese una descripción de entre 1 y 50 caracteres.");
+                    return DevolverFormulario(new Cargo(departamento, string.Empty, descri), filtro, esEdicion,
+                        "Ingrese una descripción de entre 1 y 50 caracteres: el código se genera a partir de ella.");
                 }
+
+                string codigo = esEdicion ? Normalizar(originalCodigo) : string.Empty;
+                var formulario = new Cargo(departamento, codigo, descri);
 
                 try
                 {
                     if (!esEdicion)
                     {
-                        if (!departamentoRepository.Existe(departamento))
+                        codigo = cargoRepository.GenerarCodigo(departamento, descri);
+                        if (codigo.Length == 0)
+                        {
+                            return DevolverFormulario(
+                                new Cargo(departamento, string.Empty, descri), filtro, esEdicion,
+                                "No se pudo generar un código de 3 letras para esa descripción: "
+                                + "ya existen todas las combinaciones posibles en el departamento.");
+                        }
+                        formulario = new Cargo(departamento, codigo, descri);
+
+                        if (!cargoRepository.ExisteDepartamento(departamento))
                         {
                             return DevolverFormulario(formulario, filtro, esEdicion,
                                 "El departamento seleccionado ya no existe.");
                         }
-                        if (cargoRepository.Existe(departamento, codigo))
-                        {
-                            return DevolverFormulario(formulario, filtro, esEdicion,
-                                "Ya existe ese código de cargo en el departamento seleccionado.");
-                        }
                         cargoRepository.Insertar(formulario);
-                        TempData[FlashExito] = "Cargo " + codigo + " creado correctamente.";
+                        TempData[FlashExito] = "Cargo " + codigo + " creado correctamente. "
+                            + "El código se generó automáticamente a partir de la descripción.";
                     }
                     else
                     {
@@ -163,9 +172,35 @@ namespace WebConMVCDotnet.Controllers
             }
             catch (Exception)
             {
-                return DevolverFormulario(formulario, filtro, esEdicion,
+                return DevolverFormulario(new Cargo(departamento, string.Empty, descri), filtro, esEdicion,
                     "No se pudo procesar la operación.");
             }
+        }
+
+        /// <summary>
+        /// Vista previa (JSON) del código que se asignará al cargo, usada por
+        /// el campo de solo lectura mientras se escriben la descripción y el
+        /// departamento. El código definitivo lo vuelve a calcular Guardar.
+        /// </summary>
+        [HttpGet]
+        public JsonResult CodigoSugerido(string departamento, string descripcion)
+        {
+            string dep = Normalizar(departamento);
+            string descri = Normalizar(descripcion);
+            string codigo;
+            try
+            {
+                codigo = dep.Length != 3 || descri.Length == 0
+                    ? string.Empty
+                    : cargoRepository.GenerarCodigo(dep, descri);
+            }
+            catch (Exception)
+            {
+                // Sin conexión: vista previa con las primeras letras sin
+                // verificar duplicados; el código real lo asigna Guardar.
+                codigo = GeneradorCodigos.DesdeNombre(descri, 3, candidato => false);
+            }
+            return Json(new { codigo = codigo }, JsonRequestBehavior.AllowGet);
         }
 
         [HttpPost]

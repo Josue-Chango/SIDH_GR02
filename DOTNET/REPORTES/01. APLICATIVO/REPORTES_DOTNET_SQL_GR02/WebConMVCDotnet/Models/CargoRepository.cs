@@ -85,6 +85,18 @@ namespace WebConMVCDotnet.Models
             return BuscarPorCodigo(departamento, codigo) != null;
         }
 
+        /// <summary>
+        /// Genera el código del cargo a partir de su descripción: las 3
+        /// primeras letras y, si ya existen en el departamento, la siguiente
+        /// letra del nombre hasta encontrar un código libre. La unicidad se
+        /// verifica dentro del departamento seleccionado (clave compuesta).
+        /// </summary>
+        public string GenerarCodigo(string departamento, string descripcion)
+        {
+            return GeneradorCodigos.DesdeNombre(descripcion, 3,
+                codigo => Existe(departamento, codigo));
+        }
+
         public bool ExisteDepartamento(string codigoDepart)
         {
             using (SqlConnection conexion = ConexionBD.Obtener())

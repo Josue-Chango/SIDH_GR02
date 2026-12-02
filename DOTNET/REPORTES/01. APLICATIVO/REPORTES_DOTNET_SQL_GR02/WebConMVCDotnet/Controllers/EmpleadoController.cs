@@ -74,8 +74,31 @@ namespace WebConMVCDotnet.Controllers
             {
                 return new HttpStatusCodeResult(400);
             }
+            else
+            {
+                // Nueva ficha: el sistema consulta la base y propone el
+                // siguiente código de persona libre; el usuario no lo digita.
+                SugerirCodigoNuevo();
+            }
 
             return View("Index");
+        }
+
+        /// <summary>
+        /// Prepara el formulario de nueva ficha con el siguiente código de
+        /// persona disponible según la base de datos.
+        /// </summary>
+        private void SugerirCodigoNuevo()
+        {
+            try
+            {
+                ViewBag.Empleado = new Empleado { Codigo = empleadoRepository.SiguienteCodigo() };
+            }
+            catch (Exception)
+            {
+                // Sin conexión a la base: la vista muestra el campo vacío y
+                // el mensaje de error general de conexión.
+            }
         }
 
         /// <summary>Acción guardar: valida e inserta o actualiza la ficha completa.</summary>
@@ -111,6 +134,14 @@ namespace WebConMVCDotnet.Controllers
 
             try
             {
+                if (!edicion)
+                {
+                    // Política del módulo: el código de persona nunca se digita.
+                    // Para una ficha nueva el sistema asigna el siguiente código
+                    // libre, ignorando el valor que venga del formulario.
+                    empleado.Codigo = empleadoRepository.SiguienteCodigo();
+                }
+
                 string error = Validar(empleado, edicion);
                 if (error == null)
                 {
@@ -118,9 +149,11 @@ namespace WebConMVCDotnet.Controllers
                     {
                         GuardarArchivoFoto(foto, empleado);
                     }
-                    catch (IOException)
+                    catch (IOException ex)
                     {
-                        error = "No se pudo guardar la foto indicada. Revise el formato (JPG o PNG).";
+                        // El mensaje de la excepción ya es entendible para el
+                        // usuario (formato real detectado de la imagen).
+                        error = ex.Message;
                     }
                     catch (ArgumentException)
                     {
@@ -361,9 +394,10 @@ namespace WebConMVCDotnet.Controllers
 
         /// <summary>
         /// Guarda la foto subida en ~/resource/fotos_empleados/{codigo}.{ext}.
-        /// Solo se aceptan JPG y PNG (se comprueba la firma del archivo); la ruta
-        /// relativa se deja en el empleado para que la vista la muestre como foto
-        /// de perfil y el reporte la pueda cargar.
+        /// Solo se aceptan JPG y PNG (se comprueba la firma del archivo, no la
+        /// extensión: un WebP o HEIC renombrado a .jpg se rechaza); la ruta
+        /// relativa se deja en el empleado para que la vista la muestre como
+        /// foto de perfil y el reporte la pueda cargar.
         /// </summary>
         private void GuardarArchivoFoto(HttpPostedFileBase foto, Empleado empleado)
         {
@@ -375,7 +409,10 @@ namespace WebConMVCDotnet.Controllers
             string extension = DetectarExtension(foto);
             if (extension.Length == 0)
             {
-                throw new IOException("El archivo adjuntado no es una imagen válida (JPG o PNG).");
+                string formato = DescribirFormato(foto.InputStream);
+                throw new IOException("La imagen seleccionada no es un JPG o PNG válido: se detectó "
+                    + formato + ". Si la foto viene de un teléfono o de WhatsApp, ábrala en Paint "
+                    + "y guárdela como JPEG o PNG.");
             }
 
             string carpeta = Server.MapPath(CarpetaFotos);
@@ -389,31 +426,83 @@ namespace WebConMVCDotnet.Controllers
             empleado.Foto = "fotos_empleados/" + Path.GetFileName(destino);
         }
 
-        /// <summary>Comprueba la firma binaria del archivo: JPG o PNG.</summary>
+        /// <summary>
+        /// Comprueba la firma binaria (cabecera) del archivo: JPG o PNG.
+        /// No se libera el InputStream; el ciclo de vida del request lo cierra.
+        /// </summary>
         private static string DetectarExtension(HttpPostedFileBase foto)
         {
-            using (Stream flujo = foto.InputStream)
+            Stream flujo = foto.InputStream;
+            flujo.Position = 0;
+            byte[] firma = new byte[16];
+            int leidos = flujo.Read(firma, 0, firma.Length);
+            flujo.Position = 0;
+
+            // JPEG: FF D8 FF
+            if (leidos >= 3 && firma[0] == 0xFF && firma[1] == 0xD8 && firma[2] == 0xFF)
+            {
+                return ".jpg";
+            }
+            // PNG: 89 50 4E 47 0D 0A 1A 0A
+            if (leidos >= 8 && firma[0] == 0x89 && firma[1] == 0x50 && firma[2] == 0x4E
+                && firma[3] == 0x47 && firma[4] == 0x0D && firma[5] == 0x0A
+                && firma[6] == 0x1A && firma[7] == 0x0A)
+            {
+                return ".png";
+            }
+            return "";
+        }
+
+        /// <summary>
+        /// Identifica el formato real del archivo por su firma binaria, para
+        /// explicarle al usuario por qué su imagen fue rechazada.
+        /// </summary>
+        private static string DescribirFormato(Stream flujo)
+        {
+            try
             {
                 flujo.Position = 0;
-                byte[] firma = new byte[8];
+                byte[] firma = new byte[16];
                 int leidos = flujo.Read(firma, 0, firma.Length);
                 flujo.Position = 0;
-                if (leidos < 8)
+
+                if (leidos == 0)
                 {
-                    return "";
+                    return "un archivo vacío";
                 }
-                // JPEG: FF D8 FF
-                if (firma[0] == 0xFF && firma[1] == 0xD8 && firma[2] == 0xFF)
+                if (leidos >= 3 && firma[0] == 0xFF && firma[1] == 0xD8 && firma[2] == 0xFF)
                 {
-                    return ".jpg";
+                    return "JPEG";
                 }
-                // PNG: 89 50 4E 47 0D 0A 1A 0A
-                if (firma[0] == 0x89 && firma[1] == 0x50 && firma[2] == 0x4E && firma[3] == 0x47
-                    && firma[4] == 0x0D && firma[5] == 0x0A && firma[6] == 0x1A && firma[7] == 0x0A)
+                if (leidos >= 4 && firma[0] == 0x89 && firma[1] == 0x50
+                    && firma[2] == 0x4E && firma[3] == 0x47)
                 {
-                    return ".png";
+                    return "PNG";
                 }
-                return "";
+                if (leidos >= 3 && firma[0] == 0x47 && firma[1] == 0x49 && firma[2] == 0x46)
+                {
+                    return "GIF";
+                }
+                if (leidos >= 2 && firma[0] == 0x42 && firma[1] == 0x4D)
+                {
+                    return "BMP";
+                }
+                if (leidos >= 12 && firma[0] == 0x52 && firma[1] == 0x49 && firma[2] == 0x46
+                    && firma[3] == 0x46 && firma[8] == 0x57 && firma[9] == 0x45
+                    && firma[10] == 0x42 && firma[11] == 0x50)
+                {
+                    return "WebP";
+                }
+                if (leidos >= 8 && firma[4] == 0x66 && firma[5] == 0x74
+                    && firma[6] == 0x79 && firma[7] == 0x70)
+                {
+                    return "HEIC/AVIF";
+                }
+                return "un formato desconocido";
+            }
+            catch (IOException)
+            {
+                return "un archivo ilegible";
             }
         }
 

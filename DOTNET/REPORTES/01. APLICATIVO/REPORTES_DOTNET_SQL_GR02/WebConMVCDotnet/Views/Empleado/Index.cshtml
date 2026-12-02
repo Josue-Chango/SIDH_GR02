@@ -88,10 +88,13 @@
                     <div class="tp-marco-campos">
                         <div class="campo">
                             <label for="codigo">Código de persona</label>
-                            <input type="text" id="codigo" name="txtCodigo" minlength="1" maxlength="10" required
-                                   pattern="[A-Za-z0-9\-]{1,10}" value="@formulario.Codigo"
-                                   @(edicion ? Html.Raw("readonly") : Html.Raw("")) placeholder="Ej.: P000000001" />
-                            <small class="ayuda-campo">Hasta 10 letras, números o guiones.@(edicion ? " El código no se puede modificar." : "")</small>
+                            <input type="text" id="codigo" name="txtCodigo" maxlength="10" readonly="readonly"
+                                   value="@formulario.Codigo" placeholder="Se asigna automáticamente" />
+                            <small class="ayuda-campo">
+                                @(edicion
+                                    ? "El código no se puede modificar."
+                                    : "Código asignado automáticamente: es el siguiente código libre en la base de datos.")
+                            </small>
                         </div>
                         <div class="campo">
                             <label for="apellidos">Apellidos</label>
