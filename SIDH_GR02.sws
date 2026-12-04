@@ -14,7 +14,8 @@
 		<Model Expanded="Yes" ID="{8A55DD1F-885B-4F30-808B-4525BC89CAAC}" Loaded="No" Name="SIDH_GR02_Fisico_MySQL" Type="{CDE44E21-9669-11D1-9914-006097355D9B}" URL="02. MER/03. FÍSICO/01. MySQL/SIDH_GR02_Fisico_MySQL.pdm"/>
 		<Model Expanded="Yes" ID="{AC7DC245-0CD1-4BA0-9ABF-BEC22F054EFB}" Loaded="No" Name="SIDH_GR02_Fisico_SQL" Type="{CDE44E21-9669-11D1-9914-006097355D9B}" URL="02. MER/03. FÍSICO/02. SQL/SIDH_GR02_Fisico_SQL.pdm"/>
 		<Model Expanded="Yes" ID="{A25AA667-21A9-4A10-A4DE-1A95411DED85}" Loaded="No" Name="SIHM - Sistema de Gestión de Pedidos Heladería Master Monster" Type="{18112060-1A4B-11D1-83D9-444553540000}" URL="../Heladeria_Monster/01. UML/03. DIAGRAMAS/01_CASOS_USO/Diagrama_Casos_Uso_SIHM_GR02.oom"/>
-		<Model Expanded="Yes" ID="{C1D32B02-FCB1-49E8-965E-FB51FAF8570C}" Name="SIHM - Sistema de Gestión de Pedidos Heladería Master Monster" Selected="Yes" Type="{18112060-1A4B-11D1-83D9-444553540000}" URL="../Heladeria_Monster/01. UML/03. DIAGRAMAS/01_CASOS_USO/Diagrama_Casos_Uso_SIHM_GR02_MCP.oom"/>
+		<Model Expanded="Yes" ID="{C1D32B02-FCB1-49E8-965E-FB51FAF8570C}" Loaded="No" Name="SIHM - Sistema de Gestión de Pedidos Heladería Master Monster" Type="{18112060-1A4B-11D1-83D9-444553540000}" URL="../Heladeria_Monster/01. UML/03. DIAGRAMAS/01_CASOS_USO/Diagrama_Casos_Uso_SIHM_GR02_MCP.oom"/>
+		<Model Expanded="Yes" ID="{5FC6212A-96F0-49AD-A72A-B5B432853BE0}" Name="SIHM GR02 — Sistema de Heladería (ECUD actualizado)" Type="{18112060-1A4B-11D1-83D9-444553540000}" URL="../Heladeria_Monster/01. UML/03. DIAGRAMAS/01_CASOS_USO/SIHM_GR02_ECUD_ACTUAL.oom"/>
 	</Local>
 	<BrowserModule Name="Repository"/>
 </Workspace>
